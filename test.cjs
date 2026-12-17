@@ -1,0 +1,5 @@
+const html=require('fs').readFileSync(__dirname+'/index.html','utf8')
+const inspect=require('vm').runInNewContext(html.split('<script>')[1].split('const el=')[0]+';inspect')
+const assert=require('node:assert/strict')
+for(const [s,v] of [['A-03-01\nA-03-03','A-03-02'],['a-3-3\n A-03-03 ','重复 1'],['A-0-1','格式错误 1'],['A-999-99','有效去重 1'],['A-1-1\nB-1-3','漏层 0'],['A-1-1\nA-2-3','漏层 0'],['','等待输入'],['A-1-1\n'.repeat(5000),'超过'],['A-1-1\n'.repeat(4999)+'A-1-1','重复 4999'],['<script>','格式错误 1']]) assert(inspect(s).join(' ').includes(v),v)
+console.log('10 passed')
