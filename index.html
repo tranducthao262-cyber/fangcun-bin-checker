@@ -1,0 +1,45 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>库位查错器 · 方寸小店工具坊</title>
+<style>
+*{box-sizing:border-box}body{margin:6vh auto;padding:0 5%;max-width:1020px;background:#f5f4ea;color:#123f36;font:16px/1.7 system-ui}header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}header{border-bottom:1px solid #acc1b4;padding-bottom:16px;font-weight:bold}h1{font-size:clamp(28px,5vw,46px);margin:30px 0 0}p{margin:6px 0 24px}main{display:grid;grid-template-columns:1fr 1fr;gap:18px}section{padding:24px;border-radius:18px;background:white;min-width:0}section+section{background:#10473e;color:white}textarea,button{font:inherit;border-radius:9px;padding:9px 14px}textarea{width:100%;height:270px;resize:vertical;border:1px solid #adc1b7;margin:10px 0;font-family:monospace}button{background:#ffbc53;color:#173b32;border:0;font-weight:bold;cursor:pointer}#clear{background:#eee;margin-left:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:255px;overflow:auto;font:15px/1.7 monospace}strong{color:#ffcf86}a{color:inherit}footer{margin:24px 0;font-size:14px}@media(max-width:650px){main{grid-template-columns:1fr}textarea{height:180px}}
+</style>
+<header><span>◩　方寸小店工具坊</span><span>免费工具　/　01</span></header>
+<h1>货架上，漏了哪一层？</h1><p>每行粘贴一个库位编号，如 A-03-01。按同一区域、同一货架检查已录入的最低层与最高层之间的缺号。首尾缺失和整架缺失无法推断。</p>
+<main><section><label for="src">库位清单 · 最多 5000 行</label><textarea id="src" maxlength="150000" spellcheck="false">A-03-01
+A-03-03
+a-3-3
+B-02-01
+B-02-02
+C-1-X</textarea><button id="sample">恢复示例</button><button id="clear">清空</button></section>
+<section><strong id="summary" aria-live="polite"></strong><pre id="report"></pre><button id="save">下载检查报告 TXT</button></section></main>
+<p>区域限 1–8 位英文字母或数字，架号 1–999，层号 1–99。忽略大小写、首尾空白和数字前导零。空行跳过，行号保留。</p>
+<footer><span>本地检查 · 数据不上传</span><a href="https://ifdian.net/a/fangcunshoptools26" target="_blank" rel="noopener noreferrer">访问方寸主页 ↗</a></footer>
+<script>
+function inspect(text){
+ const lines=text.split(/\r?\n/), seen=new Map(), racks=new Map(), issues=[]
+ if(lines.length>5000)return ['超过 5000 行','请拆分后再检查']
+ let missing=0,dup=0,bad=0
+ lines.forEach((raw,i)=>{
+  const s=raw.trim();if(!s)return
+  const m=/^([A-Za-z0-9]{1,8})-(\d{1,3})-(\d{1,2})$/.exec(s)
+  if(!m||!+m[2]||!+m[3]){bad++;issues.push('格式错误 · 第 '+(i+1)+' 行');return}
+  const rack=m[1].toUpperCase()+'-'+String(+m[2]).padStart(2,'0'),n=+m[3],id=rack+'-'+String(n).padStart(2,'0')
+  if(seen.has(id)){dup++;issues.push('重复 '+id+' · 第 '+(i+1)+' 行与第 '+seen.get(id)+' 行');return}
+  seen.set(id,i+1)
+  if(!racks.has(rack))racks.set(rack,new Set())
+  racks.get(rack).add(n)
+ })
+ for(const [r,set] of racks){
+  const hi=Math.max(...set)
+  for(let n=Math.min(...set);n<hi;n++)if(!set.has(n)){missing++;issues.push('疑似漏层 '+r+'-'+String(n).padStart(2,'0'))}
+ }
+ return ['有效去重 '+seen.size+' · 重复 '+dup+' · 格式错误 '+bad+' · 疑似漏层 '+missing,issues.join('\n')||(seen.size?'未发现上述问题':'等待输入')]
+}
+const el=id=>document.getElementById(id),input=el('src'),demo=input.value
+let result
+function render(){result=inspect(input.value);el('summary').textContent=result[0];el('report').textContent=result[1].length>10000?result[1].slice(0,10000)+'…下载查看完整结果':result[1]}
+input.oninput=render
+el('sample').onclick=()=>{input.value=demo;render()}
+el('clear').onclick=()=>{input.value='';render();input.focus()}
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+result.join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='库位检查报告.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+render()
+</script></html>
